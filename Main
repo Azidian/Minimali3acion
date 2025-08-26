@@ -1,0 +1,90 @@
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int cases = Integer.parseInt(sc.nextLine().trim());
+
+        for (int tc = 0; tc < cases; tc++) {
+            // 1) Número de estados
+            int n = Integer.parseInt(sc.nextLine().trim());
+
+            // 2) Alfabeto (solo precisamos su tamaño)
+            String[] alphabet = sc.nextLine().trim().split("\\s+");
+            int sigma = alphabet.length;
+
+            // 3) Estados finales
+            boolean[] isFinal = new boolean[n];
+            String finalsLine = sc.nextLine().trim();
+            if (!finalsLine.isEmpty()) {
+                for (String tok : finalsLine.split("\\s+")) {
+                    int f = Integer.parseInt(tok);
+                    isFinal[f] = true;
+                }
+            }
+
+            // 4) Tabla de transiciones
+            int[][] delta = new int[n][sigma];
+            for (int i = 0; i < n; i++) {
+                String[] row = sc.nextLine().trim().split("\\s+");
+                for (int j = 0; j < sigma; j++) {
+                    delta[i][j] = Integer.parseInt(row[j]);
+                }
+            }
+
+            // 5) Tabla de marcado: marked[i][j]=true si el par (i,j) es distinguible
+            boolean[][] marked = new boolean[n][n];
+
+            // Paso 2: marca pares donde uno ES final y el otro NO
+            for (int i = 0; i < n; i++) {
+                for (int j = i+1; j < n; j++) {
+                    if (isFinal[i] ^ isFinal[j]) {
+                        marked[i][j] = true;
+                    }
+                }
+            }
+
+            // Paso 3: propaga el marcado hasta estabilizar
+            boolean changed;
+            do {
+                changed = false;
+                for (int i = 0; i < n; i++) {
+                    for (int j = i+1; j < n; j++) {
+                        if (marked[i][j]) continue;
+                        // si existe una transición que lleve a un par ya marcado, marca (i,j)
+                        for (int a = 0; a < sigma; a++) {
+                            int p = delta[i][a];
+                            int q = delta[j][a];
+                            // ordenar p<q para indexar la tabla
+                            int x = Math.min(p, q), y = Math.max(p, q);
+                            if (marked[x][y]) {
+                                marked[i][j] = true;
+                                changed = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+            } while (changed);
+
+            // Paso 4: recolecta pares NO marcados => equivalentes
+            List<String> result = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                for (int j = i+1; j < n; j++) {
+                    if (!marked[i][j]) {
+                        result.add("(" + i + ", " + j + ")");
+                    }
+                }
+            }
+
+            // Imprime todos los pares en una sola línea, separados por espacio
+            if (result.isEmpty()) {
+                System.out.println();
+            } else {
+                System.out.println(String.join(" ", result));
+            }
+        }
+
+        sc.close();
+    }
+}
